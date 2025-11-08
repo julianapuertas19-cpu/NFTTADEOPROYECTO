@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFT Mascota – UTADEO Simulación</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:0}
+  header{background:linear-gradient(90deg,#00558F,#00A9A4);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:20px}
+  main{padding:20px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  input,textarea,button{padding:8px;border-radius:8px;border:1px solid #e5e7eb;font-size:14px}
+  button{background:#00558F;color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:#00558F}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+  .card img{width:100%;height:180px;object-fit:cover}
+  .card-content{padding:10px}
+  .muted{color:#64748b;font-size:12px}
+  .mono{font-family:ui-monospace,monospace;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 NFT Coleccionable – Mascota UTADEO</h1>
+  <p>Simulación educativa local. No usa blockchain real.</p>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input id="studentName" placeholder="Nombre del estudiante">
+    <textarea id="phrase" placeholder="Frase inspiradora o logro" rows="2" cols="30"></textarea>
+    <button onclick="mintNFT()">Mintear NFT</button>
+    <button class="ghost" onclick="exportarJSON()">Exportar colección</button>
+    <button class="ghost" onclick="reset()">Reset</button>
+  </div>
+
+  <div id="collectionView" class="grid"></div>
+</main>
+
+<script>
+const NFT_KEY = "utadeo_nft_mascota_v1";
+let collection = [];
+
+function load(){ const raw = localStorage.getItem(NFT_KEY); if(raw){collection = JSON.parse(raw);} }
+function save(){ localStorage.setItem(NFT_KEY, JSON.stringify(collection)); }
+
+function now(){ return new Date().toISOString(); }
+
+function genUUID(){
+  return 'xxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16)) + Date.now().toString(16);
+}
+
+function mintNFT(){
+  const name = document.getElementById("studentName").value.trim() || "Estudiante Anónimo";
+  const phrase = document.getElementById("phrase").value.trim() || "Siempre aprendiendo, siempre creando.";
+  const id = genUUID();
+  const imageURL = "https://www.utadeo.edu.co/sites/tadeo/files/collections/node/gallery/field_image/ganadoras_visteacabito9r8a1493_cv3.jpg";
+  
+  const metadata = {
+    id,
+    name:`Mascota UTADEO – ${name}`,
+    description:`NFT educativo generado localmente con frase inspiradora.`,
+    image:imageURL,
+    attributes:[
+      {trait_type:"Autor", value:name},
+      {trait_type:"Frase", value:phrase},
+      {trait_type:"Fecha", value:now()}
+    ]
+  };
+  collection.push(metadata);
+  save();
+  render();
+}
+
+function render(){
+  if(!collection.length){
+    document.getElementById("collectionView").innerHTML = "<p class='muted'>Aún no hay NFTs minteados.</p>";
+    return;
+  }
+  document.getElementById("collectionView").innerHTML = collection.map(nft=>`
+    <div class="card">
+      <img src="${nft.image}" alt="NFT Mascota">
+      <div class="card-content">
+        <strong>${nft.name}</strong>
+        <p class="muted">${nft.attributes.find(a=>a.trait_type==='Frase').value}</p>
+        <div class="mono">ID: ${nft.id}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function exportarJSON(){
+  const blob = new Blob([JSON.stringify(collection,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "coleccion_mascota_utadeo.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function reset(){
+  if(confirm("¿Borrar todos los NFTs simulados?")){localStorage.removeItem(NFT_KEY); collection=[]; render();}
+}
+
+window.addEventListener("load", ()=>{load(); render();});
+</script>
+
+</body>
+</html>
